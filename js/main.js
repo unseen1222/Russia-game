@@ -547,10 +547,48 @@ function completeQuest(id) {
 const dialogue = {
   active: false, npc: null, cb: null,
   open(npc, cb) {
-    this.active = true; this.npc = npc; this.cb = cb || null;
+    this.active = true;
+    this.npc = npc;
+    this.cb = cb || null;
+    npc.currentLine = 0;
     document.getElementById('dialogue-box').classList.remove('hidden');
     this.show();
   },
+  show() {
+    const npc = this.npc; if (!npc) return;
+    const line = npc.dialogue[npc.currentLine];
+    const sp = document.querySelector('.dialogue-speaker');
+    const tx = document.querySelector('.dialogue-text');
+    const ch = document.querySelector('.dialogue-choices');
+    if (!sp || !tx || !ch) {
+      console.log('DIALOGUE ELEMENTS MISSING');
+      return;
+    }
+    sp.textContent = npc.title ? npc.name + ' — ' + npc.title : npc.name;
+    tx.textContent = line.text;
+    ch.innerHTML = '';
+    if (npc.currentLine >= npc.dialogue.length - 1) {
+      const b = document.createElement('button');
+      b.textContent = 'Завершить разговор';
+      b.onclick = (e) => { e.stopPropagation(); this.close(); };
+      ch.appendChild(b);
+    } else {
+      const b = document.createElement('button');
+      b.textContent = 'Далее ▸';
+      b.onclick = (e) => { e.stopPropagation(); npc.currentLine++; this.show(); };
+      ch.appendChild(b);
+    }
+  },
+  close() {
+    document.getElementById('dialogue-box').classList.add('hidden');
+    this.active = false;
+    const cb = this.cb;
+    this.npc = null;
+    this.cb = null;
+    if (cb) cb();
+  }
+};
+  
   show() {
     const npc = this.npc; if (!npc) return;
     const line = npc.dialogue[npc.currentLine];
