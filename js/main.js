@@ -34,7 +34,6 @@ const hemi = new THREE.HemisphereLight(0xb0c8ff, 0x4a3a20, 0.6); scene.add(hemi)
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x3d5526 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-// Трава
 const grass = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.12, 0.55), new THREE.MeshStandardMaterial({ color: 0x4a7a2a, side: THREE.DoubleSide }), 1500);
 const dummy = new THREE.Object3D();
 for (let i = 0; i < 1500; i++) {
@@ -47,7 +46,6 @@ for (let i = 0; i < 1500; i++) {
 }
 scene.add(grass);
 
-// Деревья
 for (let i = 0; i < 30; i++) {
   const a = Math.random() * Math.PI * 2;
   const r = 30 + Math.random() * 50;
@@ -60,7 +58,6 @@ for (let i = 0; i < 30; i++) {
   scene.add(g);
 }
 
-// Крепость
 const logMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1e });
 const walls = [{ x: 0, z: -15, rot: 0, len: 30 }, { x: -15, z: 0, rot: Math.PI / 2, len: 30 }, { x: 15, z: 0, rot: Math.PI / 2, len: 30 }, { x: -9, z: 15, rot: 0, len: 12 }, { x: 9, z: 15, rot: 0, len: 12 }];
 for (const p of walls) {
@@ -80,13 +77,11 @@ for (const hp of [{ x: -8, z: -6 }, { x: 8, z: -6 }, { x: -8, z: 6 }, { x: 8, z:
   physics.addCollider(new THREE.Box3(new THREE.Vector3(hp.x - 2.5, 0, hp.z - 2), new THREE.Vector3(hp.x + 2.5, 3, hp.z + 2)));
 }
 
-// Игрок
 const player = {
   mesh: new THREE.Group(),
   health: 100, maxHealth: 100, stamina: 100, maxStamina: 100,
   velocity: new THREE.Vector3(), grounded: true, facing: 0, radius: 0.4,
   state: 'idle', attackCooldown: 0, dodgeCooldown: 0, invuln: 0, dead: false,
-  comboTimer: 0, hitStop: 0,
   stats: { strength: 1, defense: 1 }, xp: 0, level: 1,
   build() {
     const g = this.mesh;
@@ -96,6 +91,8 @@ const player = {
     body.position.y = 1.15; g.add(body);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), skin);
     head.position.y = 1.72; g.add(head);
+    const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.15, 10), new THREE.MeshStandardMaterial({ color: 0x7a4a2a }));
+    hat.position.y = 1.88; g.add(hat);
     this.legL = new THREE.Group(); this.legR = new THREE.Group();
     this.legL.position.set(-0.13, 0.9, 0); this.legR.position.set(0.13, 0.9, 0);
     this.legL.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.5, 3, 6), cloth));
@@ -144,7 +141,6 @@ const player = {
   doAttack() {
     this.attackCooldown = 0.4;
     audio.swing();
-    const forward = new THREE.Vector3(Math.sin(this.mesh.rotation.y), 0, Math.cos(this.mesh.rotation.y));
     for (const e of enemies) {
       if (!e.alive) continue;
       const to = e.mesh.position.clone().sub(this.mesh.position); to.y = 0;
@@ -424,7 +420,7 @@ function loop() {
   sun.intensity = 0.3 + day * 2.2;
   ambient.intensity = 0.2 + day * 0.5;
   hemi.intensity = 0.2 + day * 0.6;
- if (scene.fog) scene.fog.color.setHex(0x9ba7b0).lerp(new THREE.Color(0x1a2030), 1 - day);
+  if (scene.fog) scene.fog.color.setHex(0x9ba7b0).lerp(new THREE.Color(0x1a2030), 1 - day);
   player.update(dt);
   cameraCtrl.update(dt);
   updateEnemies(dt);
