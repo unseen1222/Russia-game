@@ -351,4 +351,44 @@ class Game {
     this.drawMiniMap();
 
     if (this.player.dead && document.getElementById('death-screen').classList.contains('hidden')) {
-      document.getElementById
+      document.getElementById('death-screen').classList.remove('hidden');
+      this.running = false;
+    }
+
+    this.renderer.render();
+  }
+
+  checkInteraction() {
+    const promptEl = document.getElementById('interaction-prompt');
+    let nearest = null;
+    let bestDist = 2.5;
+    const pPos = this.player.mesh.position;
+
+    if (this.chapter) {
+      for (const npc of this.chapter.npcs) {
+        if (!npc.interactable) continue;
+        const d = npc.mesh.position.distanceTo(pPos);
+        if (d < bestDist) { bestDist = d; nearest = { type: 'npc', target: npc }; }
+      }
+      for (const item of this.chapter.interactables) {
+        if (item.removed) continue;
+        const d = item.mesh.position.distanceTo(pPos);
+        if (d < bestDist) { bestDist = d; nearest = { type: 'item', target: item }; }
+      }
+    }
+
+    if (nearest) {
+      promptEl.textContent = (nearest.target.prompt || 'E — поговорить');
+      promptEl.classList.remove('hidden');
+      if (this.input.consumeInteract()) {
+        nearest.target.onInteract();
+      }
+    } else {
+      promptEl.classList.add('hidden');
+    }
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  window.__game = new Game();
+});
