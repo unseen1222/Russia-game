@@ -19,53 +19,54 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font
 
 #hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
 
-/* HP и стамина — внизу по центру */
+/* HP и стамина — внизу слева (не мешают кнопкам) */
 #player-bars {
   position: absolute;
   bottom: max(14px, calc(env(safe-area-inset-bottom) + 6px));
   left: 50%; transform: translateX(-50%);
-  width: 190px;
+  width: 180px;
   display: flex; flex-direction: column; gap: 4px;
+  z-index: 5;
 }
-.bar { position: relative; height: 14px; background: rgba(0,0,0,0.65); border: 1px solid rgba(201,162,39,0.5); border-radius: 7px; overflow: hidden; }
+.bar { position: relative; height: 12px; background: rgba(0,0,0,0.65); border: 1px solid rgba(201,162,39,0.5); border-radius: 6px; overflow: hidden; }
 .bar.health #health-fill { position: absolute; inset: 0; width: 100%; background: linear-gradient(90deg, #8b1a1a, #e74c3c); transition: width 0.2s; }
-.bar.stamina { height: 7px; }
+.bar.stamina { height: 6px; }
 .bar.stamina #stamina-fill { position: absolute; inset: 0; width: 100%; background: linear-gradient(90deg, #b8860b, #f1c40f); transition: width 0.1s; }
-.bar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; text-shadow: 0 1px 2px #000; }
+.bar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: bold; text-shadow: 0 1px 2px #000; }
 
 /* Мини-карта — слева вверху */
 #hud-bottom { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); }
-#minimap { width: 86px; height: 86px; border-radius: 50%; border: 2px solid rgba(201,162,39,0.55); overflow: hidden; background: rgba(0,0,0,0.6); }
+#minimap { width: 80px; height: 80px; border-radius: 50%; border: 2px solid rgba(201,162,39,0.55); overflow: hidden; background: rgba(0,0,0,0.6); }
 
 /* Квест — сверху по центру */
-#quest-tracker { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.55); border: 1px solid rgba(201,162,39,0.35); border-radius: 6px; padding: 5px 12px; max-width: 220px; text-align: center; font-size: 11px; }
-#quest-title { color: #e0b73c; font-weight: bold; font-size: 10px; text-transform: uppercase; }
-#quest-objective { margin-top: 2px; color: #d8cfb6; font-size: 10px; }
+#quest-tracker { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); border: 1px solid rgba(201,162,39,0.35); border-radius: 6px; padding: 4px 12px; max-width: 200px; text-align: center; font-size: 10px; }
+#quest-title { color: #e0b73c; font-weight: bold; font-size: 9px; text-transform: uppercase; }
+#quest-objective { margin-top: 2px; color: #d8cfb6; font-size: 9px; }
 
 /* Кнопки меню — справа сверху */
 #top-buttons { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 6px; z-index: 20; pointer-events: auto; }
-.top-btn { width: 36px; height: 36px; background: rgba(0,0,0,0.55); border: 1px solid rgba(201,162,39,0.45); color: #e8dcc0; border-radius: 50%; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.top-btn:active { background: rgba(201,162,39,0.35); }
+.top-btn { width: 34px; height: 34px; background: rgba(0,0,0,0.55); border: 1px solid rgba(201,162,39,0.45); color: #e8dcc0; border-radius: 50%; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 
-#interaction-prompt { position: absolute; bottom: 32%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); padding: 6px 14px; border: 1px solid rgba(201,162,39,0.6); border-radius: 6px; font-size: 13px; color: #e8dcc0; z-index: 30; }
+/* Подсказка E */
+#interaction-prompt { position: absolute; bottom: 34%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); padding: 5px 12px; border: 1px solid rgba(201,162,39,0.6); border-radius: 6px; font-size: 12px; color: #e8dcc0; z-index: 30; }
 #damage-vignette { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 80px rgba(180,0,0,0); transition: box-shadow 0.2s; }
 #damage-vignette.hit { box-shadow: inset 0 0 80px rgba(180,0,0,0.6); }
 
 /* Управление */
 #mobile-controls { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
-#joystick-left { position: absolute; left: max(20px, env(safe-area-inset-left)); bottom: max(20px, calc(env(safe-area-inset-bottom) + 10px)); width: 140px; height: 140px; background: rgba(255,255,255,0.06); border: 2px solid rgba(201,162,39,0.35); border-radius: 50%; pointer-events: auto; touch-action: none; }
-.joystick-knob { position: absolute; top: 50%; left: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; background: radial-gradient(circle at 30% 30%, rgba(224,183,60,0.85), rgba(138,109,59,0.75)); border-radius: 50%; }
+#joystick-left { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px)); width: 120px; height: 120px; background: rgba(255,255,255,0.05); border: 1.5px solid rgba(201,162,39,0.3); border-radius: 50%; pointer-events: auto; touch-action: none; }
+.joystick-knob { position: absolute; top: 50%; left: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; background: radial-gradient(circle at 30% 30%, rgba(224,183,60,0.8), rgba(138,109,59,0.7)); border-radius: 50%; }
 #joystick-right { position: absolute; right: 0; top: 15%; width: 55%; height: 68%; background: transparent; pointer-events: auto; touch-action: none; }
 
-/* Кнопки действий */
-#action-buttons { position: absolute; bottom: max(20px, calc(env(safe-area-inset-bottom) + 10px)); right: max(20px, env(safe-area-inset-right)); width: 210px; height: 210px; pointer-events: auto; }
-.action-btn { position: absolute; background: rgba(0,0,0,0.55); border: 2px solid rgba(201,162,39,0.55); border-radius: 50%; color: #e8dcc0; display: flex; align-items: center; justify-content: center; touch-action: none; }
-.action-btn:active { background: rgba(201,162,39,0.5); transform: scale(0.92); }
-#btn-attack { width: 88px; height: 88px; right: 0; bottom: 0; font-size: 34px; border-color: rgba(224,183,60,0.85); background: rgba(201,162,39,0.25); }
-#btn-block { width: 60px; height: 60px; right: 98px; bottom: 20px; font-size: 20px; }
-#btn-dodge { width: 60px; height: 60px; right: 40px; bottom: 100px; font-size: 18px; }
-#btn-jump { width: 56px; height: 56px; right: 0; bottom: 100px; font-size: 18px; }
-#btn-interact { width: 54px; height: 54px; right: 150px; bottom: 0; font-size: 16px; }
+/* Кнопки действий — в углу, компактно */
+#action-buttons { position: absolute; bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px)); right: max(16px, env(safe-area-inset-right)); width: 200px; height: 200px; pointer-events: auto; }
+.action-btn { position: absolute; background: rgba(0,0,0,0.55); border: 2px solid rgba(201,162,39,0.5); border-radius: 50%; color: #e8dcc0; display: flex; align-items: center; justify-content: center; touch-action: none; }
+.action-btn:active { background: rgba(201,162,39,0.45); transform: scale(0.92); }
+#btn-attack { width: 80px; height: 80px; right: 0; bottom: 0; font-size: 30px; border-color: rgba(224,183,60,0.85); }
+#btn-block { width: 54px; height: 54px; right: 88px; bottom: 10px; font-size: 18px; }
+#btn-dodge { width: 54px; height: 54px; right: 34px; bottom: 88px; font-size: 16px; }
+#btn-jump { width: 50px; height: 50px; right: 0; bottom: 88px; font-size: 16px; }
+#btn-interact { width: 50px; height: 50px; right: 126px; bottom: 40px; font-size: 15px; background: rgba(0,0,0,0.7); border-color: rgba(224,183,60,0.8); }
 
 /* Меню */
 .menu { position: absolute; inset: 0; background: radial-gradient(ellipse at center, #1a1410 0%, #000 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; pointer-events: auto; }
@@ -84,25 +85,26 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font
 .chapter-desc { color: #b8ad91; line-height: 1.5; margin-bottom: 24px; font-size: 14px; }
 .chapter-content button { padding: 12px 34px; background: rgba(201,162,39,0.2); border: 1px solid #c9a227; color: #e8dcc0; font-family: inherit; font-size: 15px; letter-spacing: 2px; cursor: pointer; border-radius: 3px; }
 
-/* ДИАЛОГ — компактный, внизу */
+/* ДИАЛОГ — появляется только при разговоре, компактный, снизу */
 #dialogue-box {
   position: absolute;
-  bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px));
+  bottom: max(80px, calc(env(safe-area-inset-bottom) + 72px));
   left: 50%; transform: translateX(-50%);
-  width: min(560px, 92vw);
+  width: min(520px, 90vw);
   background: rgba(10,8,6,0.95);
   border: 1px solid rgba(201,162,39,0.7);
   border-radius: 6px;
-  padding: 14px 16px;
+  padding: 12px 16px;
   z-index: 50;
   pointer-events: auto;
   box-shadow: 0 4px 20px rgba(0,0,0,0.7);
 }
-.dialogue-speaker { color: #e0b73c; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
-.dialogue-text { color: #e8dcc0; font-size: 14px; line-height: 1.4; min-height: 20px; }
-.dialogue-choices { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
-.dialogue-choices button { text-align: left; background: rgba(201,162,39,0.1); border: 1px solid rgba(201,162,39,0.35); color: #e8dcc0; padding: 7px 12px; font-family: inherit; font-size: 13px; cursor: pointer; border-radius: 3px; }
+.dialogue-speaker { color: #e0b73c; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 4px; }
+.dialogue-text { color: #e8dcc0; font-size: 13px; line-height: 1.4; min-height: 18px; }
+.dialogue-choices { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.dialogue-choices button { text-align: left; background: rgba(201,162,39,0.1); border: 1px solid rgba(201,162,39,0.35); color: #e8dcc0; padding: 6px 10px; font-family: inherit; font-size: 12px; cursor: pointer; border-radius: 3px; }
 
+/* Панели */
 #map-panel, #settings-panel, #inventory-panel { position: absolute; inset: 0; background: rgba(0,0,0,0.95); z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 12px; pointer-events: auto; }
 #map-panel h3, #inventory-panel h3, #settings-panel h3 { color: #e0b73c; font-size: 18px; letter-spacing: 2px; }
 #map-canvas { width: min(420px, 80vw); height: min(420px, 50vh); background: #1a1410; border: 1.5px solid #8a6d3b; border-radius: 4px; }
