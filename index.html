@@ -2,9 +2,74 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Россия">
+<meta name="theme-color" content="#1a1410">
 <title>РОССИЯ: СКВОЗЬ ВЕКА</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="android-chrome-192x192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: Georgia, serif; color: #e8dcc0; user-select: none; touch-action: none; }
+#game-container { position: relative; width: 100vw; height: 100vh; height: 100dvh; }
+#game-canvas { display: block; width: 100%; height: 100%; }
+#hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+#hud-top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+#player-bars { width: 200px; }
+.bar { position: relative; height: 18px; background: rgba(0,0,0,0.55); border: 1px solid #8a6d3b; border-radius: 3px; margin-bottom: 6px; overflow: hidden; }
+.bar.health #health-fill { position: absolute; inset: 0; width: 100%; background: linear-gradient(90deg, #8b1a1a, #c0392b); transition: width 0.25s; }
+.bar.stamina { height: 10px; }
+.bar.stamina #stamina-fill { position: absolute; inset: 0; width: 100%; background: linear-gradient(90deg, #6b5e2a, #d4ac0d); transition: width 0.1s; }
+.bar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; text-shadow: 0 1px 2px #000; }
+#quest-tracker { background: rgba(0,0,0,0.6); border-left: 3px solid #c9a227; padding: 8px 14px; border-radius: 3px; max-width: 240px; font-size: 12px; }
+#quest-title { color: #e0b73c; font-weight: bold; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+#quest-objective { margin-top: 4px; color: #d8cfb6; }
+#hud-bottom { position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); }
+#minimap { width: 110px; height: 110px; border-radius: 50%; border: 2px solid #8a6d3b; overflow: hidden; box-shadow: 0 0 15px rgba(0,0,0,0.7); background: rgba(0,0,0,0.65); }
+#interaction-prompt { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.85); padding: 10px 20px; border: 1px solid #c9a227; border-radius: 4px; font-size: 16px; color: #e8dcc0; z-index: 30; }
+#damage-vignette { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 120px rgba(180,0,0,0); transition: box-shadow 0.2s; }
+#damage-vignette.hit { box-shadow: inset 0 0 120px rgba(180,0,0,0.7); }
+#mobile-controls { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+#joystick-left { position: absolute; left: max(20px, env(safe-area-inset-left)); bottom: max(130px, calc(env(safe-area-inset-bottom) + 120px)); width: 150px; height: 150px; background: rgba(255,255,255,0.06); border: 2px solid rgba(201,162,39,0.35); border-radius: 50%; pointer-events: auto; touch-action: none; }
+#joystick-right { position: absolute; right: 0; top: 0; width: 55%; height: 70%; background: transparent; pointer-events: auto; touch-action: none; }
+.joystick-knob { position: absolute; top: 50%; left: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; background: radial-gradient(circle at 30% 30%, rgba(224,183,60,0.85), rgba(138,109,59,0.8)); border-radius: 50%; transition: transform 0.05s; box-shadow: 0 0 15px rgba(224,183,60,0.4); }
+#action-buttons { position: absolute; bottom: max(25px, calc(env(safe-area-inset-bottom) + 15px)); right: max(20px, env(safe-area-inset-right)); display: grid; grid-template-columns: repeat(2, 64px); gap: 10px; pointer-events: auto; }
+.action-btn { width: 64px; height: 64px; background: rgba(0,0,0,0.55); border: 2px solid rgba(201,162,39,0.6); border-radius: 50%; color: #e8dcc0; font-size: 22px; display: flex; align-items: center; justify-content: center; touch-action: none; backdrop-filter: blur(4px); }
+.action-btn:active { background: rgba(201,162,39,0.5); transform: scale(0.92); }
+.menu { position: absolute; inset: 0; background: radial-gradient(ellipse at center, #1a1410 0%, #000 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+.menu h1 { font-size: clamp(28px, 7vw, 64px); letter-spacing: 4px; color: #e0b73c; text-shadow: 0 0 30px rgba(224,183,60,0.5); text-align: center; }
+.menu .subtitle { margin-top: 10px; color: #8a6d3b; font-size: 18px; letter-spacing: 6px; }
+.menu-buttons { margin-top: 50px; display: flex; flex-direction: column; gap: 12px; width: min(280px, 80vw); }
+.menu-buttons button, .menu button { background: rgba(20,16,12,0.9); border: 1px solid #c9a227; color: #e8dcc0; padding: 14px; font-size: 16px; font-family: inherit; letter-spacing: 2px; cursor: pointer; border-radius: 3px; }
+.hidden { display: none !important; }
+#chapter-intro { position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: #000; }
+.chapter-bg { position: absolute; inset: 0; background: linear-gradient(180deg, #1a0f08 0%, #2a1a0c 50%, #0a0503 100%); }
+.chapter-content { position: relative; text-align: center; padding: 30px; max-width: 640px; }
+.chapter-number { color: #8a6d3b; letter-spacing: 8px; font-size: 14px; }
+.chapter-content h2 { font-size: clamp(28px, 6vw, 52px); color: #e0b73c; margin: 12px 0; letter-spacing: 3px; }
+.chapter-date { color: #c9a227; font-size: 22px; margin-bottom: 20px; }
+.chapter-desc { color: #b8ad91; line-height: 1.6; margin-bottom: 30px; }
+.chapter-content button { padding: 14px 40px; background: rgba(201,162,39,0.2); border: 1px solid #c9a227; color: #e8dcc0; font-family: inherit; font-size: 16px; letter-spacing: 2px; cursor: pointer; border-radius: 3px; }
+#dialogue-box { position: absolute; bottom: max(20px, calc(env(safe-area-inset-bottom) + 10px)); left: 50%; transform: translateX(-50%); width: min(700px, 92vw); background: rgba(10,8,6,0.95); border: 1px solid #c9a227; border-radius: 6px; padding: 20px; z-index: 50; }
+.dialogue-speaker { color: #e0b73c; font-size: 14px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+.dialogue-text { color: #e8dcc0; font-size: 16px; line-height: 1.5; min-height: 44px; }
+.dialogue-choices { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.dialogue-choices button { text-align: left; background: rgba(201,162,39,0.1); border: 1px solid rgba(201,162,39,0.4); color: #e8dcc0; padding: 8px 14px; font-family: inherit; font-size: 14px; cursor: pointer; border-radius: 3px; }
+#map-panel, #settings-panel, #inventory-panel { position: absolute; inset: 0; background: rgba(0,0,0,0.95); z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 16px; }
+#map-canvas { width: min(500px, 86vw); height: min(500px, 55vh); background: #1a1410; border: 2px solid #8a6d3b; border-radius: 4px; }
+#death-screen { position: absolute; inset: 0; background: rgba(60,0,0,0.85); z-index: 95; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; }
+#achievement-toast { position: absolute; top: max(20px, calc(env(safe-area-inset-top) + 10px)); right: max(20px, env(safe-area-inset-right)); background: rgba(10,8,6,0.95); border: 1px solid #c9a227; border-radius: 4px; padding: 12px 18px; color: #e0b73c; font-size: 14px; z-index: 200; }
+#btn-pause, #btn-map-mobile, #btn-inv-mobile { position: absolute; right: max(12px, env(safe-area-inset-right)); z-index: 20; background: rgba(0,0,0,0.6); border: 1px solid #8a6d3b; color: #e8dcc0; width: 40px; height: 40px; border-radius: 4px; font-size: 18px; cursor: pointer; }
+#btn-pause { top: max(12px, env(safe-area-inset-top)); }
+#btn-map-mobile { top: max(60px, calc(env(safe-area-inset-top) + 48px)); }
+#btn-inv-mobile { top: max(108px, calc(env(safe-area-inset-top) + 96px)); }
+@media (hover: hover) and (pointer: fine) { #mobile-controls { display: none !important; } }
+</style>
 </head>
 <body>
 <div id="game-container">
@@ -20,9 +85,7 @@
         <div id="quest-objective">—</div>
       </div>
     </div>
-    <div id="hud-bottom">
-      <div id="minimap"></div>
-    </div>
+    <div id="hud-bottom"><div id="minimap"></div></div>
     <div id="interaction-prompt" class="hidden">E — взаимодействовать</div>
     <div id="damage-vignette"></div>
   </div>
@@ -42,9 +105,7 @@
     <p class="subtitle">862 — 2000</p>
     <div class="menu-buttons">
       <button id="btn-new-game">Новая игра</button>
-      <button id="btn-continue">Продолжить</button>
       <button id="btn-settings">Настройки</button>
-      <button id="btn-credits">Титры</button>
     </div>
   </div>
   <div id="chapter-intro" class="hidden">
@@ -67,20 +128,23 @@
     <canvas id="map-canvas"></canvas>
     <button id="btn-close-map">Закрыть</button>
   </div>
+  <div id="inventory-panel" class="hidden">
+    <h3>Инвентарь</h3>
+    <div id="inv-list"></div>
+    <button id="btn-close-inv">Закрыть</button>
+  </div>
   <div id="death-screen" class="hidden">
     <h2>Вы пали...</h2>
     <button id="btn-respawn">Возродиться</button>
   </div>
   <div id="settings-panel" class="hidden">
     <h3>Настройки</h3>
-    <label>Громкость музыки <input type="range" id="s-music" min="0" max="1" step="0.1"></label>
-    <label>Громкость эффектов <input type="range" id="s-sfx" min="0" max="1" step="0.1"></label>
-    <label>Чувствительность камеры <input type="range" id="s-sens" min="0.1" max="3" step="0.1"></label>
     <button id="btn-close-settings">Закрыть</button>
   </div>
   <div id="achievement-toast" class="hidden"></div>
   <button id="btn-pause">⏸</button>
   <button id="btn-map-mobile">🗺</button>
+  <button id="btn-inv-mobile">🎒</button>
 </div>
 
 <script type="importmap">
@@ -90,15 +154,21 @@
   }
 }
 </script>
-
 <script>
 window.addEventListener('error', function(e) {
   var d = document.createElement('div');
   d.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#800;color:#fff;padding:10px;z-index:9999;font:12px monospace;white-space:pre-wrap;word-break:break-all;';
-  d.textContent = 'ОШИБКА: ' + (e.message || 'unknown') + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+  d.textContent = 'ОШИБКА: ' + (e.message || 'unknown') + ' @ ' + (e.filename || '').split('/').pop() + ':' + (e.lineno || '');
   document.body.appendChild(d);
 });
 </script>
 <script type="module" src="js/main.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
 </body>
 </html>
