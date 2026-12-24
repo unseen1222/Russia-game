@@ -505,8 +505,19 @@ function spawnEnemies() {
 }
 
 function spawnBoss() {
-  
+  if (bossSpawned) return;
+  bossSpawned = true;
+  const b = makeEnemyMesh(true);
+  b.position.set(14, 0, 20);
+  scene.add(b);
+  addNameTag(b, 'Хальфдан', 0xc0392b);
+  enemies.push(makeEnemy(b, 260, 26, 2.6, true));
+  toast('Вождь варягов!', 'Хальфдан вступил в бой!');
+}
+
 // ===== КВЕСТЫ =====
+  
+
 function setupQuests() {
   quests = [
     { id: 'q1', title: 'Прибытие в Ладогу', text: 'Войдите в крепость через ворота', done: false },
