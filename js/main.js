@@ -32,6 +32,7 @@ class Game {
     this.running = false;
     this.clock = new THREE.Clock();
     this.elapsed = 0;
+    this._miniCanvas = null;
 
     this.ui = {
       openDialogue: (npc, cb) => this.dialogue.open(npc, cb),
@@ -42,6 +43,10 @@ class Game {
       showAchievement: (title, text) => this.showAchievement(title, text)
     };
 
+    this.scene.userData.onLevelUp = (level) => {
+      this.showAchievement('Новый уровень!', 'Уровень ' + level);
+    };
+
     this.bindUI();
     this.setupMobileCheck();
   }
@@ -50,11 +55,13 @@ class Game {
     document.getElementById('btn-new-game').onclick = () => this.newGame();
     document.getElementById('btn-continue').onclick = () => this.continueGame();
     document.getElementById('btn-settings').onclick = () => this.openSettings();
-    document.getElementById('btn-credits').onclick = () => alert('РОССИЯ: СКВОЗЬ ВЕКА\n\nРазработано на Three.js\nГлава I: Призвание Рюрика');
+    document.getElementById('btn-credits').onclick = () => alert('РОССИЯ: СКВОЗЬ ВЕКА\n\nГлава I: Призвание Рюрика');
     document.getElementById('btn-pause').onclick = () => this.pause();
     document.getElementById('btn-start-chapter').onclick = () => this.startChapter();
     document.getElementById('btn-respawn').onclick = () => this.respawn();
     document.getElementById('btn-close-settings').onclick = () => document.getElementById('settings-panel').classList.add('hidden');
+    document.getElementById('btn-close-map').onclick = () => this.toggleMap();
+    document.getElementById('btn-map-mobile').onclick = () => this.toggleMap();
 
     document.getElementById('s-music').oninput = e => this.audio.musicVolume = parseFloat(e.target.value);
     document.getElementById('s-sfx').oninput = e => this.audio.sfxVolume = parseFloat(e.target.value);
@@ -62,18 +69,16 @@ class Game {
 
     this.input.onInventoryToggle = () => this.inventory.toggle();
     this.input.onMapToggle = () => this.toggleMap();
-    document.getElementById('btn-close-map').onclick = () => this.toggleMap();
 
     this.canvas.addEventListener('click', () => {
-      if (this.running && !this.dialogue.active && !this.inventory.open) {
+      if (this.running && !this.dialogue.active) {
         this.input.requestPointerLock();
       }
     });
   }
 
   setupMobileCheck() {
-    const isTouch = matchMedia('(hover: none), (pointer: coarse)').matches;
-    this.isMobile = isTouch;
+    this.isMobile = matchMedia('(hover: none), (pointer: coarse)').matches;
   }
 
   newGame() {
@@ -89,11 +94,7 @@ class Game {
 
   beginChapter1() {
     document.getElementById('main-menu').classList.add('hidden');
-    const intro = document.getElementById('chapter-intro');
-    intro.classList.remove('hidden');
-    intro.querySelector('h2').textContent = 'ПРИЗВАНИЕ РЮРИКА';
-    intro.querySelector('.chapter-date').textContent = '862 год';
-    intro.querySelector('.chapter-desc').textContent = 'Ладога. Северные земли, где словене, кривичи и чудь решают, кто станет их князем...';
+    document.getElementById('chapter-intro').classList.remove('hidden');
   }
 
   startChapter() {
@@ -136,38 +137,190 @@ class Game {
   drawMap() {
     const canvas = document.getElementById('map-canvas');
     const ctx = canvas.getContext('2d');
-    canvas.width = canvas.clientWidth;
-    canvas.height = canvas.clientHeight;
-    ctx.fillStyle = '#1a1410';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const size = Math.min(canvas.clientWidth, canvas.clientHeight);
+    canvas.width = size;
+    canvas.height = size;
 
-    const cx = canvas.width / 2, cy = canvas.height / 2;
-    const scale = canvas.width / 60;
+    const cx = size / 2;
+    const cy = size / 2;
+    const scale = size / 100;
+
+    ctx.fillStyle = '#2a3a1a';
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.strokeStyle = 'rgba(138,109,59,0.15)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 10; i++) {
+      const p = (size / 10) * i;
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(42,90,122,0.85)';
+    ctx.fillRect(cx + 30 * scale, 0, 15 * scale, size);
+
     ctx.strokeStyle = '#8a6d3b';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.strokeRect(cx - 15 * scale, cy - 15 * scale, 30 * scale, 30 * scale);
 
-    const px = cx + this.player.mesh.position.x * scale;
-    const py = cy + this.player.mesh.position.z * scale;
-    ctx.fillStyle = '#e0b73c';
+    ctx.strokeStyle = '#2a3a1a';
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.arc(px, py, 5, 0, Math.PI * 2);
+    ctx.moveTo(cx - 2.5 * scale, cy + 15 * scale);
+    ctx.lineTo(cx + 2.5 * scale, cy + 15 * scale);
+    ctx.stroke();
+
+    ctx.fillStyle = '#5a3a1e';
+    const houses = [
+      { x: -8, z: -6, w: 5, d: 4 }, { x: 8, z: -6, w: 5, d: 4 },
+      { x: -8, z: 6, w: 5, d: 4 }, { x: 8, z: 6, w: 5, d: 4 }
+    ];
+    for (const h of houses) {
+      ctx.fillRect(cx + (h.x - h.w / 2) * scale, cy + (h.z - h.d / 2) * scale, h.w * scale, h.d * scale);
+    }
+
+    ctx.fillStyle = '#ff8020';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4, 0, Math.PI * 2);
     ctx.fill();
 
     if (this.chapter) {
       for (const npc of this.chapter.npcs) {
         const nx = cx + npc.mesh.position.x * scale;
         const ny = cy + npc.mesh.position.z * scale;
-        ctx.fillStyle = '#6ab04c';
+        ctx.fillStyle = npc.name === 'Рюрик' ? '#e0b73c' : '#6ab04c';
         ctx.beginPath();
-        ctx.arc(nx, ny, 3, 0, Math.PI * 2);
+        ctx.arc(nx, ny, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    const enemies = this.scene.userData.enemies || [];
+    for (const e of enemies) {
+      if (!e.alive) continue;
+      const ex = cx + e.mesh.position.x * scale;
+      const ey = cy + e.mesh.position.z * scale;
+      ctx.fillStyle = '#c0392b';
+      ctx.beginPath();
+      ctx.arc(ex, ey, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    const px = cx + this.player.mesh.position.x * scale;
+    const py = cy + this.player.mesh.position.z * scale;
+    const rot = this.player.mesh.rotation.y;
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(-rot);
+    ctx.fillStyle = '#e0b73c';
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(-5, 5);
+    ctx.lineTo(0, 2);
+    ctx.lineTo(5, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#e8dcc0';
+    ctx.font = 'bold 14px Georgia';
+    ctx.fillText('Ладога, 862 г.', 12, 24);
+
+    ctx.font = '11px Georgia';
+    const legendY = size - 70;
+    ctx.fillStyle = '#e0b73c'; ctx.fillText('■ Вы', 12, legendY);
+    ctx.fillStyle = '#6ab04c'; ctx.fillText('■ NPC', 12, legendY + 16);
+    ctx.fillStyle = '#c0392b'; ctx.fillText('■ Враги', 12, legendY + 32);
+    ctx.fillStyle = '#e0b73c'; ctx.fillText('★ Князь', 12, legendY + 48);
+  }
+
+  drawMiniMap() {
+    const el = document.getElementById('minimap');
+    if (!el) return;
+    if (!this._miniCanvas) {
+      this._miniCanvas = document.createElement('canvas');
+      this._miniCanvas.width = 110;
+      this._miniCanvas.height = 110;
+      this._miniCanvas.style.display = 'block';
+      el.appendChild(this._miniCanvas);
+    }
+    const canvas = this._miniCanvas;
+    const ctx = canvas.getContext('2d');
+    const size = 110;
+    const cx = size / 2;
+    const cy = size / 2;
+    const scale = 2.0;
+
+    ctx.fillStyle = 'rgba(26,20,16,0.85)';
+    ctx.fillRect(0, 0, size, size);
+
+    // Ориентир — крепость (рисуем стены относительно игрока)
+    ctx.strokeStyle = '#8a6d3b';
+    ctx.lineWidth = 1.5;
+    const wallPos = this.player.mesh.position;
+    // Углы крепости: ±15 по x/z
+    const corners = [[-15,-15],[15,-15],[15,15],[-15,15]];
+    ctx.beginPath();
+    corners.forEach((c, i) => {
+      const dx = (c[0] - wallPos.x) * scale + cx;
+      const dz = (c[1] - wallPos.z) * scale + cy;
+      if (i === 0) ctx.moveTo(dx, dz); else ctx.lineTo(dx, dz);
+    });
+    ctx.closePath();
+    ctx.stroke();
+
+    // Враги
+    const enemies = this.scene.userData.enemies || [];
+    for (const e of enemies) {
+      if (!e.alive) continue;
+      const dx = (e.mesh.position.x - this.player.mesh.position.x) * scale + cx;
+      const dz = (e.mesh.position.z - this.player.mesh.position.z) * scale + cy;
+      if (dx > -5 && dx < size + 5 && dz > -5 && dz < size + 5) {
+        ctx.fillStyle = '#c0392b';
+        ctx.beginPath();
+        ctx.arc(dx, dz, 3, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    ctx.fillStyle = '#b8ad91';
-    ctx.font = '12px Georgia';
-    ctx.fillText('Ладога, 862 г.', 10, 20);
+    // NPC
+    if (this.chapter) {
+      for (const npc of this.chapter.npcs) {
+        const dx = (npc.mesh.position.x - this.player.mesh.position.x) * scale + cx;
+        const dz = (npc.mesh.position.z - this.player.mesh.position.z) * scale + cy;
+        if (dx > -5 && dx < size + 5 && dz > -5 && dz < size + 5) {
+          ctx.fillStyle = npc.name === 'Рюрик' ? '#e0b73c' : '#6ab04c';
+          ctx.beginPath();
+          ctx.arc(dx, dz, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Игрок — стрелка в центре
+    const rot = this.player.mesh.rotation.y;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-rot);
+    ctx.fillStyle = '#e0b73c';
+    ctx.beginPath();
+    ctx.moveTo(0, -6);
+    ctx.lineTo(-4, 4);
+    ctx.lineTo(0, 1);
+    ctx.lineTo(4, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   showAchievement(title, text) {
@@ -195,47 +348,7 @@ class Game {
     if (this.chapter) this.chapter.update(dt, this.elapsed);
 
     this.checkInteraction();
+    this.drawMiniMap();
 
     if (this.player.dead && document.getElementById('death-screen').classList.contains('hidden')) {
-      document.getElementById('death-screen').classList.remove('hidden');
-      this.running = false;
-    }
-
-    this.renderer.render();
-  }
-
-  checkInteraction() {
-    const promptEl = document.getElementById('interaction-prompt');
-    let nearest = null;
-    let bestDist = 2.5;
-    const pPos = this.player.mesh.position;
-
-    if (this.chapter) {
-      for (const npc of this.chapter.npcs) {
-        if (!npc.interactable) continue;
-        const d = npc.mesh.position.distanceTo(pPos);
-        if (d < bestDist) { bestDist = d; nearest = { type: 'npc', target: npc }; }
-      }
-      for (const item of this.chapter.interactables) {
-        if (item.removed) continue;
-        const d = item.mesh.position.distanceTo(pPos);
-        if (d < bestDist) { bestDist = d; nearest = { type: 'item', target: item }; }
-      }
-    }
-
-    if (nearest) {
-      promptEl.textContent = (nearest.target.prompt || 'E — поговорить');
-      promptEl.classList.remove('hidden');
-      if (this.input.consumeInteract()) {
-        if (nearest.type === 'npc') nearest.target.onInteract();
-        else if (nearest.type === 'item') nearest.target.onInteract();
-      }
-    } else {
-      promptEl.classList.add('hidden');
-    }
-  }
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-  window.__game = new Game();
-});
+      document.getElementById
