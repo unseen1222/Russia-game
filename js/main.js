@@ -829,11 +829,4 @@ const btnRespawn = document.getElementById('btn-respawn');
 if (btnRespawn) btnRespawn.onclick = respawn;
 
 updateBars();
-  if (bossSpawned) return;
-  bossSpawned = true;
-  const b = makeEnemyMesh(true);
-  b.position.set(14, 0, 20); scene.add(b);
-  addNameTag(b, 'Хальфдан', 0xc0392b);
-  enemies.push(makeEnemy(b, 260, 26, 2.6, true));
-  toast('Вождь варягов!', 'Хальфдан вступил в бой!');
-}
+  
