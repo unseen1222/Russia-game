@@ -424,7 +424,7 @@ function loop() {
   sun.intensity = 0.3 + day * 2.2;
   ambient.intensity = 0.2 + day * 0.5;
   hemi.intensity = 0.2 + day * 0.6;
-    if (scene.fog) scene.fog.color.setHex(0x9ba7b0).lerp(new THREE.Color(0x1a2030), 1 - day);
+ if (scene.fog) scene.fog.color.setHex(0x9ba7b0).lerp(new THREE.Color(0x1a2030), 1 - day);
   player.update(dt);
   cameraCtrl.update(dt);
   updateEnemies(dt);
