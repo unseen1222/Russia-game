@@ -5,8 +5,42 @@ import { Physics } from './engine/Physics.js';
 const audio = {
   ctx: null,
   init() { if (this.ctx) return; this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
-  hit() { this.init(); const c = this.ctx; const o = c.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(180, c.currentTime); o.frequency.exponentialRampToValueAtTime(50, c.currentTime + 0.15); const g = c.createGain(); g.gain.setValueAtTime(0.4, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.25); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.3); },
-  swing() { this.init(); const c = this.ctx; const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(400, c.currentTime); o.frequency.exponentialRampToValueAtTime(100, c.currentTime + 0.1); const g = c.createGain(); g.gain.setValueAtTime(0.15, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.15); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.2); }
+  hit() {
+    this.init(); const c = this.ctx;
+    const o = c.createOscillator(); o.type = 'square';
+    o.frequency.setValueAtTime(180, c.currentTime);
+    o.frequency.exponentialRampToValueAtTime(50, c.currentTime + 0.15);
+    const g = c.createGain(); g.gain.setValueAtTime(0.4, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.25);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.3);
+  },
+  swing() {
+    this.init(); const c = this.ctx;
+    const o = c.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(400, c.currentTime);
+    o.frequency.exponentialRampToValueAtTime(100, c.currentTime + 0.1);
+    const g = c.createGain(); g.gain.setValueAtTime(0.15, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.15);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.2);
+  },
+  pickup() {
+    this.init(); const c = this.ctx;
+    const o = c.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(660, c.currentTime);
+    o.frequency.exponentialRampToValueAtTime(1320, c.currentTime + 0.15);
+    const g = c.createGain(); g.gain.setValueAtTime(0.3, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.25);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.3);
+  },
+  hurt() {
+    this.init(); const c = this.ctx;
+    const o = c.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(220, c.currentTime);
+    o.frequency.exponentialRampToValueAtTime(80, c.currentTime + 0.25);
+    const g = c.createGain(); g.gain.setValueAtTime(0.4, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.35);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.4);
+  }
 };
 
 const physics = new Physics();
