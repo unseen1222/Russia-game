@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// ========== ЗВУК И ГОЛОС ==========
+// ========== ЗВУК (без голоса) ==========
 class AudioMgr {
   constructor() { this.ctx = null; this.musicVol = 0.3; this.sfxVol = 0.6; }
   init() { if (this.ctx) return; this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
@@ -28,21 +28,6 @@ class AudioMgr {
 }
 const audio = new AudioMgr();
 
-class VoiceMgr {
-  constructor() { this.supported = 'speechSynthesis' in window; this.voice = null; this.enabled = true; if (this.supported) { this.load(); speechSynthesis.onvoiceschanged = () => this.load(); } }
-  load() { const vs = speechSynthesis.getVoices(); this.voice = vs.find(v => v.lang === 'ru-RU') || vs.find(v => v.lang.startsWith('ru')) || vs[0]; }
-  speak(text, pitch=1.0) {
-    if (!this.enabled || !this.supported || !text) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    if (this.voice) u.voice = this.voice;
-    u.lang = 'ru-RU'; u.rate = 1.0; u.pitch = pitch; u.volume = 0.9;
-    speechSynthesis.speak(u);
-  }
-  stop() { if (this.supported) speechSynthesis.cancel(); }
-}
-const voice = new VoiceMgr();
-
 // ========== ВВОД ==========
 class Input {
   constructor() {
@@ -63,6 +48,7 @@ class Input {
   }
   setupTouch() {
     const leftZone = document.getElementById('joystick-left');
+    if (!leftZone) return;
     const knob = leftZone.querySelector('.joystick-knob');
     leftZone.addEventListener('touchstart', e => {
       e.preventDefault(); const t = e.changedTouches[0];
@@ -78,24 +64,27 @@ class Input {
     leftZone.addEventListener('touchcancel', endL, { passive: false });
 
     const rightZone = document.getElementById('joystick-right');
-    rightZone.addEventListener('touchstart', e => {
-      e.preventDefault(); const t = e.changedTouches[0];
-      this.right.id = t.identifier; this.right.active = true; this.right.lx = t.clientX; this.right.ly = t.clientY;
-    }, { passive: false });
-    rightZone.addEventListener('touchmove', e => {
-      e.preventDefault();
-      for (const t of e.changedTouches) if (t.identifier === this.right.id) {
-        this.right.dx += (t.clientX - this.right.lx) * 2.2;
-        this.right.dy += (t.clientY - this.right.ly) * 2.2;
-        this.right.lx = t.clientX; this.right.ly = t.clientY;
-      }
-    }, { passive: false });
-    const endR = e => { for (const t of e.changedTouches) if (t.identifier === this.right.id) { this.right.active = false; this.right.id = null; } };
-    rightZone.addEventListener('touchend', endR, { passive: false });
-    rightZone.addEventListener('touchcancel', endR, { passive: false });
+    if (rightZone) {
+      rightZone.addEventListener('touchstart', e => {
+        e.preventDefault(); const t = e.changedTouches[0];
+        this.right.id = t.identifier; this.right.active = true; this.right.lx = t.clientX; this.right.ly = t.clientY;
+      }, { passive: false });
+      rightZone.addEventListener('touchmove', e => {
+        e.preventDefault();
+        for (const t of e.changedTouches) if (t.identifier === this.right.id) {
+          this.right.dx += (t.clientX - this.right.lx) * 2.2;
+          this.right.dy += (t.clientY - this.right.ly) * 2.2;
+          this.right.lx = t.clientX; this.right.ly = t.clientY;
+        }
+      }, { passive: false });
+      const endR = e => { for (const t of e.changedTouches) if (t.identifier === this.right.id) { this.right.active = false; this.right.id = null; } };
+      rightZone.addEventListener('touchend', endR, { passive: false });
+      rightZone.addEventListener('touchcancel', endR, { passive: false });
+    }
 
     const bind = (id, a) => {
       const b = document.getElementById(id);
+      if (!b) return;
       b.addEventListener('touchstart', e => { e.preventDefault(); this.act[a] = true; if (a==='interact') this.interactPressed = true; });
       b.addEventListener('touchend', e => { e.preventDefault(); this.act[a] = false; });
     };
@@ -215,7 +204,7 @@ ship.add(new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.5, 12), new THREE.MeshStand
 const sail = new THREE.Mesh(new THREE.PlaneGeometry(5, 3.8), new THREE.MeshStandardMaterial({ color: 0xd8ccb0, side: THREE.DoubleSide })); sail.position.y = 5; sail.rotation.y = Math.PI / 2; ship.add(sail);
 ship.position.set(35, 0.2, -10); ship.rotation.y = Math.PI / 2; scene.add(ship);
 
-// ========== ИГРОК (реалистичный человек) ==========
+// ========== ИГРОК ==========
 const player = {
   mesh: new THREE.Group(),
   health: 100, maxHealth: 100, stamina: 100, maxStamina: 100,
@@ -230,50 +219,36 @@ const player = {
     const leather = new THREE.MeshStandardMaterial({ color: 0x2a1a0a, roughness: 0.8 });
     const metal = new THREE.MeshStandardMaterial({ color: 0xc0c0c0, metalness: 0.95, roughness: 0.3 });
 
-    // Ноги (отдельные — чтобы анимировать)
     this.legL = new THREE.Group(); this.legR = new THREE.Group();
     for (const [leg, sx] of [[this.legL, -0.13], [this.legR, 0.13]]) {
       const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.45, 3, 6), cloth);
       upper.position.y = -0.3; upper.castShadow = true; leg.add(upper);
       const boot = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.32), leather);
       boot.position.set(0, -0.65, 0.05); boot.castShadow = true; leg.add(boot);
-      leg.position.set(sx, 0.9, 0);
-      g.add(leg);
+      leg.position.set(sx, 0.9, 0); g.add(leg);
     }
-
-    // Торс (на уровне 0.9 — 1.55)
     const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.5, 4, 8), cloth);
     torso.position.y = 1.25; torso.castShadow = true; g.add(torso);
-
-    // Пояс
     const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 12), leather);
     belt.position.y = 0.95; g.add(belt);
-
-    // Голова (1.55–1.8)
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 14), skin);
     head.position.y = 1.72; head.castShadow = true; g.add(head);
     for (const sx of [-0.07, 0.07]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), new THREE.MeshStandardMaterial({ color: 0x111111 })); e.position.set(sx, 1.74, 0.18); g.add(e); }
-    // Шапка
     const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.15, 12), new THREE.MeshStandardMaterial({ color: 0x7a4a2a })); hat.position.y = 1.88; g.add(hat);
     const fur = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 6, 12), new THREE.MeshStandardMaterial({ color: 0x8a8a8a })); fur.rotation.x = Math.PI / 2; fur.position.y = 1.82; g.add(fur);
 
-    // Руки (отдельные группы для анимации)
     this.armL = new THREE.Group(); this.armR = new THREE.Group();
     for (const [arm, sx] of [[this.armL, -0.34], [this.armR, 0.34]]) {
       const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.42, 3, 6), cloth);
       upper.position.y = -0.25; upper.castShadow = true; arm.add(upper);
-      arm.position.set(sx, 1.5, 0);
-      g.add(arm);
+      arm.position.set(sx, 1.5, 0); g.add(arm);
     }
-    // Щит на левой
     const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 12), new THREE.MeshStandardMaterial({ color: 0x8b1a1a, roughness: 0.7 }));
     shield.rotation.x = Math.PI / 2; shield.position.set(-0.08, -0.5, 0.1); this.armL.add(shield);
-    // Меч в правой
     const sword = new THREE.Group();
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.75, 0.1), metal); blade.position.y = 0.5; sword.add(blade);
     const guard = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.22), metal); guard.position.y = 0.12; sword.add(guard);
     sword.position.set(0, -0.55, 0.05); this.armR.add(sword);
-    this.weapon = sword;
 
     g.position.set(0, 0, 28);
     scene.add(g);
@@ -310,8 +285,7 @@ const player = {
     this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, hVel.z, Math.min(1, dt * 12));
     const delta = new THREE.Vector3(this.velocity.x * dt, 0, this.velocity.z * dt);
     const res = physics.resolve(this.mesh.position, this.radius, delta);
-        this.mesh.position.x = res.position.x;
-    this.mesh.position.z = res.position.z;
+    this.mesh.position.x = res.position.x; this.mesh.position.z = res.position.z;
     this.mesh.position.y += this.velocity.y * dt;
     const gy = physics.ground(this.mesh.position.x, this.mesh.position.z);
     if (this.mesh.position.y <= gy) { this.mesh.position.y = gy; this.velocity.y = 0; this.grounded = true; } else this.grounded = false;
@@ -375,18 +349,9 @@ const player = {
     updateBars();
   },
   heal(a) { this.health = Math.min(this.maxHealth, this.health + a); updateBars(); },
-  addXP(a) {
-    this.xp += a; const need = this.level * 100;
-    if (this.xp >= need) { this.xp -= need; this.level++; this.stats.strength += 0.1; this.maxHealth += 10; this.health = this.maxHealth; toast('Новый уровень!', 'Уровень ' + this.level); }
-  },
-  respawn() {
-    this.health = this.maxHealth; this.stamina = this.maxStamina; this.dead = false; this.state = 'idle';
-    this.mesh.rotation.x = 0; this.mesh.rotation.y = 0; this.mesh.rotation.z = 0; this.mesh.position.set(0, 0, 28);
-    this.velocity.set(0, 0, 0); updateBars();
-  }
+  addXP(a) { this.xp += a; const need = this.level * 100; if (this.xp >= need) { this.xp -= need; this.level++; this.stats.strength += 0.1; this.maxHealth += 10; this.health = this.maxHealth; toast('Новый уровень!', 'Уровень ' + this.level); } },
+  respawn() { this.health = this.maxHealth; this.stamina = this.maxStamina; this.dead = false; this.state = 'idle'; this.mesh.rotation.x = 0; this.mesh.rotation.y = 0; this.mesh.rotation.z = 0; this.mesh.position.set(0, 0, 28); this.velocity.set(0, 0, 0); updateBars(); }
 };
-player.build();
-const input = new Input();
 
 function updateBars() {
   const hf = document.getElementById('health-fill'); const ht = document.getElementById('health-text'); const sf = document.getElementById('stamina-fill');
@@ -394,6 +359,9 @@ function updateBars() {
   if (ht) ht.textContent = Math.ceil(player.health);
   if (sf) sf.style.width = `${(player.stamina / player.maxStamina) * 100}%`;
 }
+
+player.build();
+const input = new Input();
 
 const cameraCtrl = {
   yaw: 0, pitch: 0.35, dist: 7, sens: 0.0025,
@@ -410,6 +378,7 @@ const cameraCtrl = {
 
 const npcs = []; const enemies = []; let bossSpawned = false;
 let quests = []; let currentQuest = 0;
+let miniCanvas = null;
 
 function makeNPCMesh(opts) {
   const g = new THREE.Group();
@@ -510,7 +479,7 @@ function setupQuests() {
   ];
   currentQuest = 0;
 }
-function startQuest(i) { currentQuest = i; const q = quests[i]; if (!q) return; document.getElementById('quest-title').textContent = q.title; document.getElementById('quest-objective').textContent = q.text; }
+function startQuest(i) { currentQuest = i; const q = quests[i]; if (!q) return; const qt = document.getElementById('quest-title'); const qo = document.getElementById('quest-objective'); if (qt) qt.textContent = q.title; if (qo) qo.textContent = q.text; }
 function completeQuest(id) { const q = quests.find(q => q.id === id); if (q) q.done = true; }
 
 const dialogue = {
@@ -522,22 +491,20 @@ const dialogue = {
     document.querySelector('.dialogue-speaker').textContent = npc.title ? `${npc.name} — ${npc.title}` : npc.name;
     document.querySelector('.dialogue-text').textContent = line.text;
     document.querySelector('.dialogue-choices').innerHTML = '';
-    voice.speak(line.text, npc.name === 'Гостомысл' ? 0.75 : 0.85);
     if (npc.currentLine >= npc.dialogue.length - 1) {
       const b = document.createElement('button'); b.textContent = 'Завершить разговор'; b.onclick = (e) => { e.stopPropagation(); this.close(); }; document.querySelector('.dialogue-choices').appendChild(b);
     } else {
       const b = document.createElement('button'); b.textContent = 'Далее ▸'; b.onclick = (e) => { e.stopPropagation(); npc.currentLine++; this.show(); }; document.querySelector('.dialogue-choices').appendChild(b);
     }
   },
-  close() { document.getElementById('dialogue-box').classList.add('hidden'); this.active = false; const cb = this.cb; this.npc = null; this.cb = null; voice.stop(); if (cb) cb(); }
+  close() { document.getElementById('dialogue-box').classList.add('hidden'); this.active = false; const cb = this.cb; this.npc = null; this.cb = null; if (cb) cb(); }
 };
 document.getElementById('dialogue-box').addEventListener('click', () => { if (dialogue.npc && dialogue.npc.currentLine < dialogue.npc.dialogue.length - 1) { dialogue.npc.currentLine++; dialogue.show(); } });
 function openDialogue(npc, cb) { dialogue.open(npc, cb); }
 
 let toastTimeout;
-function toast(t, x) { const el = document.getElementById('achievement-toast'); el.innerHTML = `<strong>${t}</strong><br>${x}`; el.classList.remove('hidden'); voice.speak(t, 1.15); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.add('hidden'), 3500); }
+function toast(t, x) { const el = document.getElementById('achievement-toast'); if (!el) return; el.innerHTML = `<strong>${t}</strong><br>${x}`; el.classList.remove('hidden'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.add('hidden'), 3500); }
 
-let miniCanvas = null;
 function drawMiniMap() {
   const el = document.getElementById('minimap'); if (!el) return;
   if (!miniCanvas) { miniCanvas = document.createElement('canvas'); miniCanvas.width = 110; miniCanvas.height = 110; miniCanvas.style.display = 'block'; el.appendChild(miniCanvas); }
@@ -550,7 +517,7 @@ function drawMiniMap() {
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(-player.mesh.rotation.y); ctx.fillStyle = '#e0b73c'; ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(-4, 4); ctx.lineTo(0, 1); ctx.lineTo(4, 4); ctx.closePath(); ctx.fill(); ctx.restore();
 }
 function drawMap() {
-  const c = document.getElementById('map-canvas'); const ctx = c.getContext('2d');
+  const c = document.getElementById('map-canvas'); if (!c) return; const ctx = c.getContext('2d');
   const s = Math.min(c.clientWidth, c.clientHeight); c.width = s; c.height = s; const cx = s / 2, cy = s / 2, sc = s / 100;
   ctx.fillStyle = '#2a3a1a'; ctx.fillRect(0, 0, s, s);
   ctx.strokeStyle = '#8a6d3b'; ctx.lineWidth = 3; ctx.strokeRect(cx - 15 * sc, cy - 15 * sc, 30 * sc, 30 * sc);
@@ -562,35 +529,14 @@ function drawMap() {
   const px = cx + player.mesh.position.x * sc, py = cy + player.mesh.position.z * sc;
   ctx.save(); ctx.translate(px, py); ctx.rotate(-player.mesh.rotation.y); ctx.fillStyle = '#e0b73c'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(-5, 5); ctx.lineTo(0, 2); ctx.lineTo(5, 5); ctx.closePath(); ctx.fill(); ctx.restore();
 }
+function toggleMap() { const p = document.getElementById('map-panel'); if (p) { p.classList.toggle('hidden'); if (!p.classList.contains('hidden')) drawMap(); } }
+function toggleInventory() { const p = document.getElementById('inventory-panel'); if (p) p.classList.toggle('hidden'); }
 
-function toggleMap() { const p = document.getElementById('map-panel'); p.classList.toggle('hidden'); if (!p.classList.contains('hidden')) drawMap(); }
-function toggleInventory() {
-  const p = document.getElementById('inventory-panel'); p.classList.toggle('hidden');
-  if (!p.classList.contains('hidden')) {
-    const l = document.getElementById('inv-list'); l.innerHTML = '';
-    if (player.inventory.length === 0) l.innerHTML = '<div style="color:#8a6d3b">Пусто</div>';
-    else for (const it of player.inventory) l.innerHTML += `<div style="padding:6px;border-bottom:1px solid #333">${it.icon} ${it.name}</div>`;
-  }
-}
+const clock = new THREE.Clock();
+let elapsed = 0;
+let running = false;
+
 function respawn() { document.getElementById('death-screen').classList.add('hidden'); player.respawn(); running = true; clock.start(); loop(); }
-
-document.getElementById('btn-new-game').onclick = () => { document.getElementById('main-menu').classList.add('hidden'); document.getElementById('chapter-intro').classList.remove('hidden'); voice.speak('Год восемьсот шестьдесят второй. Ладога ждёт своего князя.'); };
-document.getElementById('btn-start-chapter').onclick = () => {
-  document.getElementById('chapter-intro').classList.add('hidden');
-  document.getElementById('hud').classList.remove('hidden');
-  if (matchMedia('(hover: none), (pointer: coarse)').matches) document.getElementById('mobile-controls').classList.remove('hidden');
-  audio.init(); audio.playAmbient(); setupQuests(); startQuest(0); running = true; clock.start(); loop();
-};
-document.getElementById('btn-pause').onclick = () => { running = !running; if (running) { clock.start(); loop(); } };
-document.getElementById('btn-map-mobile').onclick = toggleMap;
-document.getElementById('btn-inv-mobile').onclick = toggleInventory;
-document.getElementById('btn-close-map').onclick = toggleMap;
-document.getElementById('btn-close-inv').onclick = toggleInventory;
-document.getElementById('btn-close-settings').onclick = () => document.getElementById('settings-panel').classList.add('hidden');
-document.getElementById('btn-settings').onclick = () => document.getElementById('settings-panel').classList.remove('hidden');
-document.getElementById('btn-respawn').onclick = respawn;
-
-const clock = new THREE.Clock(); let elapsed = 0, running = false;
 
 function updateEnemies(dt) {
   for (const e of enemies) {
@@ -605,7 +551,7 @@ function updateEnemies(dt) {
         e.mesh.position.y = Math.abs(Math.sin(performance.now() * 0.01)) * 0.06;
       } else if (e.attackCooldown <= 0) {
         e.attackCooldown = e.isBoss ? 1.2 : 1.5;
-                setTimeout(() => { if (!e.alive) return; if (player.mesh.position.distanceTo(ePos) < e.attackRange + 0.6) { const dir = player.mesh.position.clone().sub(ePos).normalize(); player.takeDamage(e.damage, dir); } }, 300);
+        setTimeout(() => { if (!e.alive) return; if (player.mesh.position.distanceTo(ePos) < e.attackRange + 0.6) { const dir = player.mesh.position.clone().sub(ePos).normalize(); player.takeDamage(e.damage, dir); } }, 300);
       }
     }
   }
@@ -617,13 +563,14 @@ function checkQuestsAndBoss() {
   if (bossSpawned && enemies.filter(e => e.alive).length === 0 && !quests[4].done) { completeQuest('q3'); completeQuest('q4'); startQuest(4); toast('Победа!', 'Идите к драккару — Рюрик ждёт.'); }
 }
 function checkInteraction() {
-  const p = document.getElementById('interaction-prompt');
+  const p = document.getElementById('interaction-prompt'); if (!p) return;
   let nearest = null, bd = 2.5; const pos = player.mesh.position;
   for (const n of npcs) { if (!n.interactable) continue; const d = n.mesh.position.distanceTo(pos); if (d < bd) { bd = d; nearest = { target: n }; } }
   if (!chestInteract.removed) { const d = chestInteract.mesh.position.distanceTo(pos); if (d < bd) { bd = d; nearest = { target: chestInteract }; } }
   if (nearest) { p.textContent = nearest.target.prompt || 'E — поговорить'; p.classList.remove('hidden'); if (input.consumeInteract()) nearest.target.onInteract(); }
   else p.classList.add('hidden');
 }
+
 function loop() {
   if (!running) return;
   requestAnimationFrame(loop);
@@ -648,4 +595,32 @@ function loop() {
   }
   renderer.render(scene, camera);
 }
+
+const btnNew = document.getElementById('btn-new-game');
+if (btnNew) btnNew.onclick = () => { document.getElementById('main-menu').classList.add('hidden'); document.getElementById('chapter-intro').classList.remove('hidden'); };
+
+const btnStart = document.getElementById('btn-start-chapter');
+if (btnStart) btnStart.onclick = () => {
+      document.getElementById('chapter-intro').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    if (matchMedia('(hover: none), (pointer: coarse)').matches) { const mc = document.getElementById('mobile-controls'); if (mc) mc.classList.remove('hidden'); }
+    audio.init(); audio.playAmbient(); setupQuests(); startQuest(0); running = true; clock.start(); loop();
+};
+const btnPause = document.getElementById('btn-pause');
+if (btnPause) btnPause.onclick = () => { running = !running; if (running) { clock.start(); loop(); } };
+const btnMap = document.getElementById('btn-map-mobile');
+if (btnMap) btnMap.onclick = toggleMap;
+const btnInv = document.getElementById('btn-inv-mobile');
+if (btnInv) btnInv.onclick = toggleInventory;
+const btnCloseMap = document.getElementById('btn-close-map');
+if (btnCloseMap) btnCloseMap.onclick = toggleMap;
+const btnCloseInv = document.getElementById('btn-close-inv');
+if (btnCloseInv) btnCloseInv.onclick = toggleInventory;
+const btnCloseSettings = document.getElementById('btn-close-settings');
+if (btnCloseSettings) btnCloseSettings.onclick = () => { const p = document.getElementById('settings-panel'); if (p) p.classList.add('hidden'); };
+const btnSettings = document.getElementById('btn-settings');
+if (btnSettings) btnSettings.onclick = () => { const p = document.getElementById('settings-panel'); if (p) p.classList.remove('hidden'); };
+const btnRespawn = document.getElementById('btn-respawn');
+if (btnRespawn) btnRespawn.onclick = respawn;
+
 updateBars();
