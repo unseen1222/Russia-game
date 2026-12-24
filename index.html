@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>РОССИЯ: СКВОЗЬ ВЕКА</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="game-container">
+  <canvas id="game-canvas"></canvas>
+  <div id="hud" class="hidden">
+    <div id="hud-top">
+      <div id="player-bars">
+        <div class="bar health"><div id="health-fill"></div><span id="health-text">100</span></div>
+        <div class="bar stamina"><div id="stamina-fill"></div></div>
+      </div>
+      <div id="quest-tracker">
+        <div id="quest-title">—</div>
+        <div id="quest-objective">—</div>
+      </div>
+    </div>
+    <div id="hud-bottom">
+      <div id="minimap"></div>
+      <div id="hotbar"></div>
+    </div>
+    <div id="interaction-prompt" class="hidden">E — взаимодействовать</div>
+    <div id="damage-vignette"></div>
+  </div>
+  <div id="mobile-controls" class="hidden">
+    <div id="joystick-left" class="joystick"><div class="joystick-knob"></div></div>
+    <div id="joystick-right"></div>
+    <div id="action-buttons">
+      <button class="action-btn" id="btn-attack">⚔</button>
+      <button class="action-btn" id="btn-block">🛡</button>
+      <button class="action-btn" id="btn-dodge">💨</button>
+      <button class="action-btn" id="btn-jump">↑</button>
+      <button class="action-btn" id="btn-interact">E</button>
+    </div>
+  </div>
+  <div id="main-menu" class="menu">
+    <h1>РОССИЯ: СКВОЗЬ ВЕКА</h1>
+    <p class="subtitle">862 — 2000</p>
+    <div class="menu-buttons">
+      <button id="btn-new-game">Новая игра</button>
+      <button id="btn-continue">Продолжить</button>
+      <button id="btn-settings">Настройки</button>
+      <button id="btn-credits">Титры</button>
+    </div>
+  </div>
+  <div id="chapter-intro" class="hidden">
+    <div class="chapter-bg"></div>
+    <div class="chapter-content">
+      <div class="chapter-number">Глава I</div>
+      <h2>ПРИЗВАНИЕ РЮРИКА</h2>
+      <p class="chapter-date">862 год</p>
+      <p class="chapter-desc">Ладога. Северные земли, где словене, кривичи и чудь решают, кто станет их князем...</p>
+      <button id="btn-start-chapter">Начать главу</button>
+    </div>
+  </div>
+  <div id="dialogue-box" class="hidden">
+    <div class="dialogue-speaker"></div>
+    <div class="dialogue-text"></div>
+    <div class="dialogue-choices"></div>
+  </div>
+  <div id="inventory-panel" class="hidden">
+    <h3>Инвентарь</h3>
+    <div id="inventory-grid"></div>
+    <button id="btn-close-inv">Закрыть</button>
+  </div>
+  <div id="map-panel" class="hidden">
+    <canvas id="map-canvas"></canvas>
+    <button id="btn-close-map">Закрыть</button>
+  </div>
+  <div id="death-screen" class="hidden">
+    <h2>Вы пали...</h2>
+    <button id="btn-respawn">Возродиться</button>
+  </div>
+  <div id="settings-panel" class="hidden">
+    <h3>Настройки</h3>
+    <label>Громкость музыки <input type="range" id="s-music" min="0" max="1" step="0.1"></label>
+    <label>Громкость эффектов <input type="range" id="s-sfx" min="0" max="1" step="0.1"></label>
+    <label>Чувствительность камеры <input type="range" id="s-sens" min="0.1" max="3" step="0.1"></label>
+    <button id="btn-close-settings">Закрыть</button>
+  </div>
+  <div id="achievement-toast" class="hidden"></div>
+  <button id="btn-pause">⏸</button>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script>
+window.addEventListener('error', function(e) {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#800;color:#fff;padding:10px;z-index:9999;font:12px monospace;white-space:pre-wrap;word-break:break-all;';
+  d.textContent = 'ОШИБКА: ' + (e.message || 'unknown') + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+  document.body.appendChild(d);
+});
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
