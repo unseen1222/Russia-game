@@ -264,27 +264,24 @@ class Game {
     ctx.fillStyle = 'rgba(26,20,16,0.85)';
     ctx.fillRect(0, 0, size, size);
 
-    // Ориентир — крепость (рисуем стены относительно игрока)
     ctx.strokeStyle = '#8a6d3b';
     ctx.lineWidth = 1.5;
-    const wallPos = this.player.mesh.position;
-    // Углы крепости: ±15 по x/z
-    const corners = [[-15,-15],[15,-15],[15,15],[-15,15]];
+    const wp = this.player.mesh.position;
+    const corners = [[-15, -15], [15, -15], [15, 15], [-15, 15]];
     ctx.beginPath();
     corners.forEach((c, i) => {
-      const dx = (c[0] - wallPos.x) * scale + cx;
-      const dz = (c[1] - wallPos.z) * scale + cy;
+      const dx = (c[0] - wp.x) * scale + cx;
+      const dz = (c[1] - wp.z) * scale + cy;
       if (i === 0) ctx.moveTo(dx, dz); else ctx.lineTo(dx, dz);
     });
     ctx.closePath();
     ctx.stroke();
 
-    // Враги
     const enemies = this.scene.userData.enemies || [];
     for (const e of enemies) {
       if (!e.alive) continue;
-      const dx = (e.mesh.position.x - this.player.mesh.position.x) * scale + cx;
-      const dz = (e.mesh.position.z - this.player.mesh.position.z) * scale + cy;
+      const dx = (e.mesh.position.x - wp.x) * scale + cx;
+      const dz = (e.mesh.position.z - wp.z) * scale + cy;
       if (dx > -5 && dx < size + 5 && dz > -5 && dz < size + 5) {
         ctx.fillStyle = '#c0392b';
         ctx.beginPath();
@@ -293,11 +290,10 @@ class Game {
       }
     }
 
-    // NPC
     if (this.chapter) {
       for (const npc of this.chapter.npcs) {
-        const dx = (npc.mesh.position.x - this.player.mesh.position.x) * scale + cx;
-        const dz = (npc.mesh.position.z - this.player.mesh.position.z) * scale + cy;
+        const dx = (npc.mesh.position.x - wp.x) * scale + cx;
+        const dz = (npc.mesh.position.z - wp.z) * scale + cy;
         if (dx > -5 && dx < size + 5 && dz > -5 && dz < size + 5) {
           ctx.fillStyle = npc.name === 'Рюрик' ? '#e0b73c' : '#6ab04c';
           ctx.beginPath();
@@ -307,7 +303,6 @@ class Game {
       }
     }
 
-    // Игрок — стрелка в центре
     const rot = this.player.mesh.rotation.y;
     ctx.save();
     ctx.translate(cx, cy);
