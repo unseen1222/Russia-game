@@ -1,0 +1,134 @@
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: Georgia, serif; color: #e8dcc0; user-select: none; touch-action: none; }
+#game-container { position: relative; width: 100vw; height: 100vh; }
+#game-canvas { display: block; width: 100%; height: 100%; }
+
+#hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+#hud-top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+#player-bars { width: 220px; }
+.bar { position: relative; height: 18px; background: rgba(0,0,0,0.55); border: 1px solid #8a6d3b; border-radius: 3px; margin-bottom: 6px; overflow: hidden; }
+.bar.health #health-fill { position: absolute; inset: 0; width: 100%; background: linear-gradient(90deg, #8b1a1a, #c0392b); transition: width 0.25s; }
+.bar.stamina { height: 10px; }
+.bar.stamina #stamina-fill { position: absolute; inset: 0; width: 100%; background: linear-gradient(90deg, #6b5e2a, #d4ac0d); transition: width 0.1s; }
+.bar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; text-shadow: 0 1px 2px #000; }
+
+#quest-tracker { background: rgba(0,0,0,0.6); border-left: 3px solid #c9a227; padding: 8px 14px; border-radius: 3px; max-width: 260px; font-size: 13px; }
+#quest-title { color: #e0b73c; font-weight: bold; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+#quest-objective { margin-top: 4px; color: #d8cfb6; }
+#hud-bottom { position: absolute; bottom: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-end; }
+#minimap { width: 120px; height: 120px; background: rgba(0,0,0,0.65); border: 1px solid #8a6d3b; border-radius: 4px; }
+#hotbar { display: flex; gap: 6px; }
+.hotbar-slot { width: 48px; height: 48px; background: rgba(0,0,0,0.65); border: 1px solid #8a6d3b; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+#interaction-prompt { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); padding: 10px 20px; border: 1px solid #c9a227; border-radius: 4px; font-size: 16px; color: #e8dcc0; }
+#damage-vignette { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 120px rgba(180,0,0,0); transition: box-shadow 0.2s; }
+#damage-vignette.hit { box-shadow: inset 0 0 120px rgba(180,0,0,0.7); }
+
+/* Мобильное управление */
+#mobile-controls { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+
+#joystick-left {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  width: 180px;
+  height: 180px;
+  background: rgba(255,255,255,0.06);
+  border: 2px solid rgba(201,162,39,0.35);
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#joystick-right {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 55%;
+  height: 70%;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.joystick-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  background: radial-gradient(circle at 30% 30%, rgba(224,183,60,0.85), rgba(138,109,59,0.8));
+  border-radius: 50%;
+  transition: transform 0.05s;
+  box-shadow: 0 0 15px rgba(224,183,60,0.4);
+}
+
+#action-buttons {
+  position: absolute;
+  bottom: 25px;
+  right: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, 66px);
+  gap: 10px;
+  pointer-events: auto;
+}
+.action-btn {
+  width: 66px;
+  height: 66px;
+  background: rgba(0,0,0,0.55);
+  border: 2px solid rgba(201,162,39,0.6);
+  border-radius: 50%;
+  color: #e8dcc0;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  backdrop-filter: blur(4px);
+}
+.action-btn:active {
+  background: rgba(201,162,39,0.5);
+  transform: scale(0.92);
+}
+
+.menu { position: absolute; inset: 0; background: radial-gradient(ellipse at center, #1a1410 0%, #000 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+.menu h1 { font-size: clamp(28px, 7vw, 64px); letter-spacing: 4px; color: #e0b73c; text-shadow: 0 0 30px rgba(224,183,60,0.5); text-align: center; }
+.menu .subtitle { margin-top: 10px; color: #8a6d3b; font-size: 18px; letter-spacing: 6px; }
+.menu-buttons { margin-top: 50px; display: flex; flex-direction: column; gap: 12px; width: min(280px, 80vw); }
+.menu-buttons button, .menu button { background: rgba(20,16,12,0.9); border: 1px solid #c9a227; color: #e8dcc0; padding: 14px; font-size: 16px; font-family: inherit; letter-spacing: 2px; cursor: pointer; transition: all 0.2s; border-radius: 3px; }
+.hidden { display: none !important; }
+
+#chapter-intro { position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: #000; }
+.chapter-bg { position: absolute; inset: 0; background: linear-gradient(180deg, #1a0f08 0%, #2a1a0c 50%, #0a0503 100%); }
+.chapter-content { position: relative; text-align: center; padding: 30px; max-width: 640px; }
+.chapter-number { color: #8a6d3b; letter-spacing: 8px; font-size: 14px; }
+.chapter-content h2 { font-size: clamp(28px, 6vw, 52px); color: #e0b73c; margin: 12px 0; letter-spacing: 3px; }
+.chapter-date { color: #c9a227; font-size: 22px; margin-bottom: 20px; }
+.chapter-desc { color: #b8ad91; line-height: 1.6; margin-bottom: 30px; }
+.chapter-content button { padding: 14px 40px; background: rgba(201,162,39,0.2); border: 1px solid #c9a227; color: #e8dcc0; font-family: inherit; font-size: 16px; letter-spacing: 2px; cursor: pointer; border-radius: 3px; }
+
+#dialogue-box { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); width: min(700px, 92vw); background: rgba(10,8,6,0.95); border: 1px solid #c9a227; border-radius: 6px; padding: 20px; z-index: 50; }
+.dialogue-speaker { color: #e0b73c; font-size: 14px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+.dialogue-text { color: #e8dcc0; font-size: 16px; line-height: 1.5; min-height: 44px; }
+.dialogue-choices { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.dialogue-choices button { text-align: left; background: rgba(201,162,39,0.1); border: 1px solid rgba(201,162,39,0.4); color: #e8dcc0; padding: 8px 14px; font-family: inherit; font-size: 14px; cursor: pointer; border-radius: 3px; }
+
+#inventory-panel, #map-panel, #settings-panel { position: absolute; inset: 0; background: rgba(0,0,0,0.92); z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 20px; }
+#inventory-panel h3, #map-panel h3, #settings-panel h3 { color: #e0b73c; font-size: 24px; letter-spacing: 3px; }
+#inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, 80px); gap: 10px; max-width: 90vw; max-height: 60vh; overflow-y: auto; }
+.inv-item { width: 80px; height: 80px; background: rgba(30,24,16,0.9); border: 1px solid #8a6d3b; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 26px; }
+.inv-item .inv-name { font-size: 10px; color: #b8ad91; margin-top: 4px; text-align: center; padding: 0 4px; }
+#map-canvas { width: min(600px, 90vw); height: min(600px, 60vh); background: #1a1410; border: 1px solid #8a6d3b; }
+#settings-panel label { display: flex; flex-direction: column; gap: 6px; color: #b8ad91; font-size: 14px; width: min(320px, 80vw); }
+#settings-panel input[type=range] { width: 100%; }
+
+#death-screen { position: absolute; inset: 0; background: rgba(60,0,0,0.85); z-index: 95; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; }
+#death-screen h2 { color: #e0b73c; font-size: 40px; letter-spacing: 4px; }
+#achievement-toast { position: absolute; top: 20px; right: 20px; background: rgba(10,8,6,0.95); border: 1px solid #c9a227; border-radius: 4px; padding: 12px 18px; color: #e0b73c; font-size: 14px; z-index: 200; animation: slideIn 0.4s ease; }
+@keyframes slideIn { from { transform: translateX(120%); } to { transform: translateX(0); } }
+
+#btn-pause { position: absolute; top: 12px; right: 12px; z-index: 20; background: rgba(0,0,0,0.6); border: 1px solid #8a6d3b; color: #e8dcc0; width: 40px; height: 40px; border-radius: 4px; font-size: 18px; cursor: pointer; }
+
+@media (hover: hover) and (pointer: fine) {
+  #mobile-controls { display: none !important; }
+}
