@@ -375,7 +375,6 @@ let bossSpawned = false;
 let quests = [];
 let currentQuest = 0;
 let miniCanvas = null;
-let enemies = [];
 
 function makeNPCMesh(opts) {
   const g = new THREE.Group();
